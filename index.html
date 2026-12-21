@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Assistant: Team Tracker</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1c2433;--muted:#667085;--line:#e4e8f0;--navy:#1F3864;--accent:#2E75B6;
+--S:#2E75B6;--D:#548235;--A:#C55A11;--J:#7030A0;--ok:#2e7d32;--okbg:#e7f5ea;--wip:#a86b00;--wipbg:#fff4d6;--bad:#c62828;--badbg:#fde8e8;--ns:#667085;--nsbg:#eef1f5}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px}
+button.primary{background:var(--navy);border-color:var(--navy);color:#fff}button.good{background:var(--ok);border-color:var(--ok);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;width:100%}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:650}header .sub{font-size:12px;opacity:.75}
+header .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+header button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.who{background:#fff;color:var(--navy)}
+nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto}
+nav button{border:none;border-bottom:3px solid transparent;border-radius:0;padding:9px 14px;background:none;color:var(--muted);font-weight:600;white-space:nowrap}
+nav button.on{color:var(--navy);border-bottom-color:var(--navy)}
+.badge{background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px}
+main{padding:20px;max-width:1300px;margin:0 auto}
+.grid{display:grid;gap:14px}.k5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.two{grid-template-columns:1.3fr 1fr}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 12px;font-size:14px}
+.kpi .v{font-size:26px;font-weight:700}.kpi .l{color:var(--muted);font-size:12px}
+.bar{height:8px;background:#edf0f5;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.row{display:flex;align-items:center;gap:10px}.muted{color:var(--muted)}.small{font-size:12px}
+.st{font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.st.Completed{color:var(--ok);background:var(--okbg)}.st.In.Progress,.st.InProgress{color:var(--wip);background:var(--wipbg)}
+.st.Blocked{color:var(--bad);background:var(--badbg)}.st.NotStarted{color:var(--ns);background:var(--nsbg)}
+.st.Overdue{color:#fff;background:var(--bad)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfd;position:sticky;top:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f7f9fc}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters>*{width:auto;min-width:150px}
+.tcard{border-left:4px solid var(--accent)}.tcard .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 10px}
+.form{display:grid;grid-template-columns:160px 1fr 1fr;gap:10px;align-items:end}.form label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+@media(max-width:700px){.form{grid-template-columns:1fr}}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.feed .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;flex:none;color:#fff}
+.feed li.new{background:#fffbea;margin:0 -16px;padding:10px 16px}
+.gantt{overflow-x:auto}.g{display:grid;font-size:11.5px;min-width:1100px}
+.g .lab{padding:3px 8px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #f0f2f6}
+.g .trk{position:relative;border-bottom:1px solid #f0f2f6;background-image:linear-gradient(90deg,#eef1f6 1px,transparent 1px)}
+.g .b{position:absolute;top:4px;bottom:4px;border-radius:4px;opacity:.9}.g .b.done{opacity:.35}
+.g .today{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:2}
+.wk{display:flex;font-size:11px;color:var(--muted);font-weight:600}
+#login{position:fixed;inset:0;background:linear-gradient(135deg,#1F3864,#2E75B6);display:grid;place-items:center;z-index:50;padding:20px}
+#login .box{background:#fff;border-radius:16px;padding:28px;max-width:560px;width:100%}
+#login .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#login .opts button{padding:14px;text-align:left;border-radius:12px}#login .opts button b{display:block}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;place-items:center;z-index:40;padding:16px}
+.modal .box{background:#fff;border-radius:14px;padding:20px;width:min(640px,100%);max-height:90vh;overflow:auto}
+#toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:60}
+#toast div{background:var(--ink);color:#fff;padding:11px 14px;border-radius:10px;max-width:360px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.banner{background:#fff4d6;border:1px solid #f1d48a;color:#6b4e00;padding:9px 14px;border-radius:10px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.demo{background:#e8f0fb;color:#1F3864;font-size:12px;padding:6px 20px}
+.hide{display:none!important}
+#pinForm button{flex:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="login"><div class="box">
+  <h2 style="margin:0;color:var(--navy)">AI Data Science Assistant: Team Tracker</h2>
+  <p class="muted" style="margin:6px 0 0">Choose who you are. All three are team members: each updates their own tasks and anyone can add and assign a task. The superior gets a read-only view and can leave comments.</p>
+  <div class="opts" id="loginOpts"></div>
+  <form id="pinForm" class="hide" onsubmit="event.preventDefault();submitPin()" style="margin-top:16px">
+    <label class="small muted" id="pinLabel" for="pinInput"></label>
+    <div class="row" style="margin-top:6px"><input id="pinInput" type="password" autocomplete="off" placeholder="Enter PIN">
+      <button class="primary" type="submit" id="pinBtn">Log in</button></div>
+    <div class="small muted" style="margin-top:6px">Team members use the team PIN. The superior has a separate PIN. Ask whoever set up the tracker.</div>
+  </form>
+</div></div>
+
+<div id="demoBar" class="demo hide">Demo mode: no server connected, so data stays in this browser. Demo PINs: team <b>1234</b>, superior <b>4321</b>. Put your Apps Script URL in <code>config.js</code> to share live data with the team.</div>
+<header>
+  <div><h1>AI Data Science &amp; Analytics Assistant</h1><div class="sub">Team timeline 21 Dec 2026 to 28 Feb 2027</div></div>
+  <div class="right"><span class="small" id="synced"></span><button onclick="refresh(true)" title="Refresh">⟳ Refresh</button>
+  <span class="chip who" id="whoChip"></span><button onclick="logout()">Switch user</button></div>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="demo-data.js"></script>
+<script>
+/* ================= backend adapter ================= */
+const CFG = Object.assign({API_URL: '', MEMBERS: ['Suruthi', 'Diwakaran', 'Aswathy'], SUPERIOR: 'Superior'}, window.TRACKER_CONFIG || {});
+const API = CFG.API_URL.trim();
+async function api(fn, ...args) {
+  if (!API) return Demo[fn](...args);
+  // text/plain avoids a CORS preflight, which Apps Script cannot answer
+  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})});
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j.result;
+}
+const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : (String(u || '').startsWith('#demo-file/') ? u : '');
+
+/* Local demo backend (same API as Code.gs), used only when config.js has no API_URL */
+const Demo = {
+  key: 'ai-tracker-demo-' + (window.SEED_VERSION || 'v0'),
+  pin: '1234', supPin: '4321',
+  load() { let d = JSON.parse(localStorage.getItem(this.key) || 'null');
+    if (!d) { d = JSON.parse(JSON.stringify(window.SEED || {tasks: [], activity: []}));
+      d.activity = [{ts: now(), who: 'System', taskId: '', action: 'Setup', details: 'Tracker app initialised', link: ''}]; this.save(d); }
+    return d; },
+  save(d) { localStorage.setItem(this.key, JSON.stringify(d)); },
+  settings: {members: CFG.MEMBERS, superior: CFG.SUPERIOR},
+  auth(who, pin) { if (!this.settings.members.includes(who) && who !== this.settings.superior) throw new Error('Unknown user');
+    if (String(pin) !== (who === this.settings.superior ? this.supPin : this.pin)) throw new Error('Wrong PIN'); },
+  snap() { const d = this.load(); return {tasks: d.tasks, activity: d.activity.slice(0, 300), settings: this.settings, serverTime: now()}; },
+  checkLogin(who, pin) { return this.getData(who, pin); },
+  getData(who, pin) { this.auth(who, pin); return this.snap(); },
+  log(d, who, id, action, details, link) { d.activity.unshift({ts: now(), who, taskId: id, action, details, link: link || ''}); },
+  can(who, owner) { return this.settings.members.includes(who) && String(owner).includes(who); },
+  updateTask(who, pin, id, f) {
+    this.auth(who, pin);
+    if (f.link && !safeUrl(f.link)) throw new Error('Work link must start with http:// or https://');
+    const d = this.load(), t = d.tasks.find(x => x.id === id); if (!t) throw new Error('Task not found');
+    if (!this.can(who, t.owner)) throw new Error('Only the member assigned to this task can update ' + id);
+    const before = t.status, ch = []; let ownerChanged = false;
+    if (f.status != null && f.status !== before) { t.status = f.status; ch.push(`status: ${before} -> ${f.status}`); }
+    if (f.progress != null && +f.progress !== t.progress) { t.progress = +f.progress; ch.push(`progress ${t.progress}%`); }
+    if (f.status === 'Completed') t.progress = 100;
+    if (f.remarks != null && f.remarks !== t.remarks) { t.remarks = f.remarks; if (f.remarks) ch.push('note: ' + f.remarks); }
+    if (f.link != null && f.link !== t.link) { t.link = f.link; if (f.link) ch.push('work link added'); }
+    for (const k of ['owner', 'start', 'end', 'task'])
+      if (f[k] != null && f[k] !== t[k]) { t[k] = f[k]; if (k === 'owner') ownerChanged = true; ch.push(k === 'owner' ? 'assigned to ' + f[k] : k + ' changed'); }
+    if (ch.length) { t.updated = now(); t.updatedBy = who;
+      const action = f.status === 'Completed' && before !== 'Completed' ? 'Completed' : (ownerChanged ? 'Assigned' : 'Updated');
+      this.log(d, who, id, action, t.task + ' | ' + ch.join('; '), t.link); this.save(d); }
+    return this.snap();
+  },
+  uploadWork(who, pin, id, name) { this.auth(who, pin); const d = this.load(), url = '#demo-file/' + encodeURIComponent(name);
+    const t = d.tasks.find(x => x.id === id); if (!this.can(who, t.owner)) throw new Error('Only the assigned member can upload work for ' + id);
+    t.link = url; this.log(d, who, id, 'Uploaded', name, url); this.save(d); return url; },
+  addTask(who, pin, t) { this.auth(who, pin); if (!this.settings.members.includes(who)) throw new Error('Only team members can add tasks');
+    const d = this.load(); let n = d.tasks.length + 1, id; do { id = 'T' + String(n++).padStart(2, '0'); } while (d.tasks.some(x => x.id === id));
+    d.tasks.push({id, phaseNo: +t.phaseNo || 0, phase: t.phase || '', task: t.task, owner: t.owner, start: t.start, end: t.end,
+      deliverable: t.deliverable || '', status: 'Not Started', progress: 0, remarks: '', link: '', updated: now(), updatedBy: who});
+    this.log(d, who, id, 'Assigned', `New task "${t.task}" assigned to ${t.owner}`); this.save(d); return this.snap(); },
+  addComment(who, pin, id, text) { this.auth(who, pin); const d = this.load(); if (text) { this.log(d, who, id, 'Comment', text); this.save(d); } return this.snap(); }
+};
+
+/* ================= state & helpers ================= */
+const COLORS = {Suruthi: 'var(--S)', Diwakaran: 'var(--D)', Aswathy: 'var(--A)'};
+const STATUSES = ['Not Started', 'In Progress', 'Completed', 'Blocked'];
+const P_START = new Date('2026-12-21T00:00:00'), P_END = new Date('2027-02-28T00:00:00');
+let S = {data: null, user: localStorage.getItem('ai-tracker-user'), pin: localStorage.getItem('ai-tracker-pin'), pending: null, skew: 0, tab: 'dash', filters: {who: '', status: '', phase: '', q: ''}, lastIds: null};
+function now() { const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const D = s => new Date(String(s).slice(0, 10) + 'T00:00:00');
+const fd = s => s ? D(s).toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}) : '';
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const isMember = () => S.data && S.data.settings.members.includes(S.user);
+const isSup = () => S.data && S.user === S.data.settings.superior;
+const mine = t => String(t.owner).includes(S.user);
+const canEdit = t => isMember() && mine(t);
+const overdue = t => t.status !== 'Completed' && D(t.end) < today();
+const ownerColor = o => o.includes('+') ? 'var(--J)' : (COLORS[o] || 'var(--accent)');
+const stCls = s => s.replace(/\s/g, '');
+const stPill = t => overdue(t) ? `<span class="st Overdue">Overdue</span>` : `<span class="st ${stCls(t.status)}">${esc(t.status)}</span>`;
+const pct = arr => arr.length ? Math.round(arr.reduce((a, t) => a + (+t.progress || 0), 0) / arr.length) : 0;
+const bar = (v, c) => `<div class="bar"><i style="width:${v}%;${c ? 'background:' + c : ''}"></i></div>`;
+function toast(msg) { const el = document.createElement('div'); el.innerHTML = msg; document.getElementById('toast').appendChild(el); setTimeout(() => el.remove(), 6000); }
+function ago(ts) { const s = (Date.now() - S.skew - new Date(ts)) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return new Date(ts).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}); }
+const seenKey = () => 'ai-tracker-seen-' + S.user;
+const newCount = () => { const seen = localStorage.getItem(seenKey()) || ''; return S.data.activity.filter(a => a.ts > seen && a.who !== S.user && a.who !== 'System').length; };
+
+/* ================= boot / login ================= */
+function useData(d) { S.data = d; if (d.serverTime) S.skew = Date.now() - new Date(d.serverTime).getTime(); return d; }
+const authErr = e => /Wrong PIN|Too many wrong PINs|Unknown user|No PIN set/.test(String(e.message || e));
+async function refresh(manual) {
+  if (!S.user || !S.pin) { renderLogin(); return; }
+  try {
+    const d = await api('getData', S.user, S.pin);
+    const ids = new Set(d.activity.map(a => a.ts + a.who + a.taskId + a.action));
+    if (S.lastIds && S.user) d.activity.filter(a => !S.lastIds.has(a.ts + a.who + a.taskId + a.action) && a.who !== S.user).forEach(a => {
+      if (a.action === 'Completed') toast(`✅ <b>${esc(a.who)}</b> completed <b>${esc(a.taskId)}</b>`);
+      else if (a.action === 'Assigned' && String(a.details).includes(S.user)) toast(`📌 New task for you: <b>${esc(a.taskId)}</b>`);
+      else if (a.action === 'Comment') toast(`💬 <b>${esc(a.who)}</b> commented${a.taskId ? ' on ' + esc(a.taskId) : ''}`);
+      else toast(`🔄 ${esc(a.who)}: ${esc(a.action)} ${esc(a.taskId)}`);
+    });
+    S.lastIds = ids; useData(d);
+    document.getElementById('synced').textContent = 'Synced ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    renderLogin(); if (S.user) render();
+    if (manual) toast('Up to date');
+  } catch (e) { toast('⚠️ ' + esc(e.message || e)); if (authErr(e)) logout(); }
+}
+function renderLogin() {
+  const opts = [...CFG.MEMBERS.map(m => [m, 'Team member']), [CFG.SUPERIOR, 'Read-only view + comments']];
+  document.getElementById('loginOpts').innerHTML = opts.map(([n, r], i) =>
+    `<button onclick="pickUser(${i})" class="${S.pending === n ? 'primary' : ''}"><span class="dot" style="background:${COLORS[n] || 'var(--navy)'}"></span> <b>${esc(n)}</b><span class="small ${S.pending === n ? '' : 'muted'}">${r}</span></button>`).join('');
+  document.getElementById('login').classList.toggle('hide', !!(S.user && S.data));
+}
+function pickUser(i) {
+  S.pending = [...CFG.MEMBERS, CFG.SUPERIOR][i]; renderLogin();
+  document.getElementById('pinForm').classList.remove('hide');
+  document.getElementById('pinLabel').textContent = (S.pending === CFG.SUPERIOR ? 'Superior PIN' : 'Team PIN (logging in as ' + S.pending + ')');
+  const inp = document.getElementById('pinInput'); inp.value = ''; inp.focus();
+}
+async function submitPin() {
+  const pin = document.getElementById('pinInput').value.trim(), btn = document.getElementById('pinBtn');
+  if (!S.pending || !pin) return;
+  btn.disabled = true;
+  try {
+    const d = await api('checkLogin', S.pending, pin);
+    S.user = S.pending; S.pin = pin; S.pending = null; S.lastIds = null;
+    localStorage.setItem('ai-tracker-user', S.user); localStorage.setItem('ai-tracker-pin', pin);
+    useData(d); S.lastIds = new Set(d.activity.map(a => a.ts + a.who + a.taskId + a.action));
+    S.tab = isSup() ? 'dash' : 'mine'; document.getElementById('pinForm').classList.add('hide');
+    document.getElementById('synced').textContent = 'Synced ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    renderLogin(); render();
+  } catch (e) { toast('⚠️ ' + esc(e.message || e)); } finally { btn.disabled = false; }
+}
+function logout() { S.user = S.pin = S.data = S.pending = null; localStorage.removeItem('ai-tracker-user'); localStorage.removeItem('ai-tracker-pin');
+  document.getElementById('pinForm').classList.add('hide'); document.getElementById('main').innerHTML = ''; document.getElementById('nav').innerHTML = ''; renderLogin(); }
+
+/* ================= render ================= */
+function render() {
+  document.getElementById('whoChip').innerHTML = `<span class="dot" style="background:${COLORS[S.user] || 'var(--navy)'}"></span>${esc(S.user)}${isSup() ? ' · Viewer' : ''}`;
+  const n = newCount(), tabs = [['dash', 'Dashboard'], ...(isSup() ? [] : [['mine', 'My Tasks']]), ['all', 'All Tasks'], ['gantt', 'Timeline'],
+    ['feed', 'Activity' + (n ? `<span class="badge">${n}</span>` : '')]];
+  document.getElementById('nav').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join('');
+  const m = document.getElementById('main');
+  m.innerHTML = ({dash: vDash, mine: vMine, all: vAll, gantt: vGantt, feed: vFeed})[S.tab]();
+  // 'seen' = newest activity time from the server, so it never depends on this computer's clock or time zone
+  if (S.tab === 'feed' && S.data.activity[0]) { const latest = S.data.activity[0].ts; setTimeout(() => localStorage.setItem(seenKey(), latest), 1500); }
+}
+function go(t) { S.tab = t; render(); }
+
+function vDash() {
+  const T = S.data.tasks, st = S.data.settings, n = newCount();
+  const done = T.filter(t => t.status === 'Completed').length, wip = T.filter(t => t.status === 'In Progress').length;
+  const od = T.filter(overdue), bl = T.filter(t => t.status === 'Blocked');
+  const t0 = today(), wkEnd = new Date(t0); wkEnd.setDate(t0.getDate() + 7);
+  const dueSoon = T.filter(t => t.status !== 'Completed' && D(t.start) <= wkEnd && D(t.end) >= t0);
+  const elapsed = Math.min(100, Math.max(0, Math.round((t0 - P_START) / (P_END - P_START + 864e5) * 100)));
+  const phases = [...new Map(T.map(t => [t.phaseNo, t.phase])).entries()].sort((a, b) => a[0] - b[0]);
+  const recent = S.data.activity.filter(a => ['Completed', 'Uploaded', 'Comment', 'Assigned'].includes(a.action)).slice(0, 6);
+  return `${n ? `<div class="banner">🔔 <b>${n} new update${n > 1 ? 's' : ''}</b> from the team since you last checked. <button onclick="go('feed')">View activity</button></div>` : ''}
+  <div class="grid k5">
+    <div class="card kpi"><div class="l">Overall progress</div><div class="v">${pct(T)}%</div>${bar(pct(T))}<div class="small muted" style="margin-top:6px">Time elapsed ${elapsed}%</div></div>
+    <div class="card kpi"><div class="l">Completed</div><div class="v" style="color:var(--ok)">${done}<span class="muted" style="font-size:15px"> / ${T.length}</span></div></div>
+    <div class="card kpi"><div class="l">In progress</div><div class="v" style="color:var(--wip)">${wip}</div></div>
+    <div class="card kpi"><div class="l">Overdue</div><div class="v" style="color:var(--bad)">${od.length}</div></div>
+    <div class="card kpi"><div class="l">Blocked</div><div class="v">${bl.length}</div></div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="grid">
+      <div class="card"><h3>Team progress</h3>${st.members.map(m => { const mt = T.filter(t => String(t.owner).includes(m));
+        return `<div style="margin-bottom:12px"><div class="row"><span class="dot" style="background:${COLORS[m]}"></span><b>${m}</b>
+        <span class="small muted" style="margin-left:auto">${mt.filter(t => t.status === 'Completed').length}/${mt.length} done · ${mt.filter(overdue).length} overdue · ${pct(mt)}%</span></div>${bar(pct(mt), COLORS[m])}</div>`; }).join('')}</div>
+      <div class="card"><h3>Phases (development order)</h3>${phases.map(([no, name]) => { const pt = T.filter(t => t.phaseNo === no), p = pct(pt);
+        return `<div class="row" style="margin-bottom:8px"><span class="small" style="width:24px;color:var(--muted)">${no}</span><span style="width:230px">${esc(name)}</span><div style="flex:1">${bar(p, p === 100 ? 'var(--ok)' : '')}</div><span class="small" style="width:36px;text-align:right">${p}%</span></div>`; }).join('')}</div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Active this week</h3>${dueSoon.length ? dueSoon.map(t => taskLine(t)).join('') : '<p class="muted">Nothing scheduled.</p>'}</div>
+      ${od.length ? `<div class="card"><h3 style="color:var(--bad)">Overdue</h3>${od.map(t => taskLine(t)).join('')}</div>` : ''}
+      <div class="card"><h3>Latest team updates</h3><ul class="feed">${recent.map(feedItem).join('') || '<p class="muted">No updates yet.</p>'}</ul></div>
+    </div>
+  </div>`;
+}
+function taskLine(t) {
+  return `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="openTask('${t.id}')">
+    <span class="dot" style="background:${ownerColor(t.owner)}"></span><span class="small muted" style="width:30px">${t.id}</span>
+    <span style="flex:1">${esc(t.task)}<div class="small muted">${esc(t.owner)} · ${fd(t.start)} to ${fd(t.end)}</div></span>${stPill(t)}</div>`;
+}
+
+function vMine() {
+  const T = S.data.tasks.filter(mine).sort((a, b) => a.start.localeCompare(b.start));
+  const open = T.filter(t => t.status !== 'Completed'), done = T.filter(t => t.status === 'Completed');
+  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:18px">My tasks</h2><span class="muted">${done.length}/${T.length} completed · ${pct(T)}%</span>
+    ${isMember() ? '<button class="primary" style="margin-left:auto" onclick="newTask()">+ Add / assign task</button>' : ''}</div>
+    ${!T.length ? '<div class="card muted">No tasks assigned to you yet.</div>' : ''}
+    <div class="grid">${open.map(taskCard).join('')}</div>
+    ${done.length ? `<h3 style="margin:22px 0 10px;font-size:14px" class="muted">Completed (${done.length})</h3><div class="grid">${done.map(t => taskLine(t)).join('')}</div>` : ''}`;
+}
+function taskCard(t) {
+  return `<div class="card tcard" style="border-left-color:${ownerColor(t.owner)}">
+    <div class="row"><b>${t.id}</b><span style="flex:1;font-weight:600">${esc(t.task)}</span>${stPill(t)}</div>
+    <div class="meta"><span>📁 ${esc(t.phase)}</span><span>📅 ${fd(t.start)} to ${fd(t.end)}</span><span>🎯 ${esc(t.deliverable)}</span><span>👤 ${esc(t.owner)}</span></div>
+    ${editForm(t)}</div>`;
+}
+function editForm(t) {
+  const id = t.id;
+  return `<div class="form">
+    <div><label>Status</label><select id="st-${id}">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div><label>Progress: <b id="pv-${id}">${t.progress}%</b></label><input type="range" min="0" max="100" step="5" value="${t.progress}" id="pg-${id}" oninput="document.getElementById('pv-${id}').textContent=this.value+'%'"></div>
+    <div><label>Work link (Drive / GitHub / Colab)</label><input id="ln-${id}" value="${esc(t.link)}" placeholder="https://..."></div>
+  </div>
+  <div class="form" style="grid-template-columns:1fr 1fr;margin-top:10px">
+    <div><label>Remarks / what was done</label><textarea id="rm-${id}" rows="2" placeholder="e.g. WER improved from 18% to 11%">${esc(t.remarks)}</textarea></div>
+    <div><label>Upload work file (report, notebook, screenshot; max ~20 MB)</label><input type="file" id="fl-${id}"></div>
+  </div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    ${t.updated ? `<span class="small muted" style="margin-right:auto">Last updated ${ago(t.updated)} by ${esc(t.updatedBy)}</span>` : ''}
+    <button onclick="save('${id}')">Save update</button>
+    ${t.status !== 'Completed' ? `<button class="good" onclick="save('${id}',true)">✓ Submit as completed</button>` : ''}
+  </div>`;
+}
+async function save(id, complete) {
+  const g = k => document.getElementById(k + '-' + id), file = g('fl').files[0];
+  const btns = document.querySelectorAll('button'); btns.forEach(b => b.disabled = true);
+  try {
+    let link = g('ln').value.trim();
+    if (link && !safeUrl(link)) throw new Error('Work link must start with http:// or https://');
+    if (file) {
+      if (file.size > 20e6) throw new Error('File is larger than 20 MB: share it as a Drive link instead');
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+      link = await api('uploadWork', S.user, S.pin, id, file.name, file.type || 'application/octet-stream', b64);
+    }
+    if (complete && !link && !g('rm').value.trim()) throw new Error('Add a remark, link or file so the team can see the completed work');
+    const f = {status: complete ? 'Completed' : g('st').value, progress: complete ? 100 : +g('pg').value, remarks: g('rm').value.trim(), link};
+    const extra = document.getElementById('det-' + id);
+    if (extra) Object.assign(f, {owner: document.getElementById('ow-' + id).value, start: document.getElementById('sd-' + id).value, end: document.getElementById('ed-' + id).value});
+    useData(await api('updateTask', S.user, S.pin, id, f));
+    toast(complete ? `✅ ${id} marked completed. The team and superior can see it now.` : `Saved ${id}`);
+    closeModal(); await refresh();
+  } catch (e) { toast('⚠️ ' + esc(e.message || e)); } finally { btns.forEach(b => b.disabled = false); }
+}
+
+function vAll() {
+  const f = S.filters, st = S.data.settings, phases = [...new Map(S.data.tasks.map(t => [t.phaseNo, t.phase])).entries()].sort((a, b) => a[0] - b[0]);
+  const T = S.data.tasks.filter(t => (!f.who || String(t.owner).includes(f.who)) && (!f.status || (f.status === 'Overdue' ? overdue(t) : t.status === f.status))
+    && (!f.phase || String(t.phaseNo) === f.phase) && (!f.q || (t.id + ' ' + t.task + ' ' + t.remarks).toLowerCase().includes(f.q.toLowerCase())));
+  const sel = (k, opts, ph) => `<select onchange="S.filters.${k}=this.value;render()"><option value="">${ph}</option>${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  return `<div class="filters">
+    <input placeholder="Search tasks..." value="${esc(f.q)}" onchange="S.filters.q=this.value;render()" style="min-width:220px">
+    ${sel('who', st.members.map(m => [m, m]), 'All members')}${sel('status', [...STATUSES, 'Overdue'].map(s => [s, s]), 'All statuses')}
+    ${sel('phase', phases.map(([n, p]) => [String(n), n + '. ' + p]), 'All phases')}
+    ${isMember() ? '<button class="primary" onclick="newTask()">+ Add / assign task</button>' : ''}<span class="muted small" style="align-self:center">${T.length} tasks</span></div>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>ID</th><th>Task</th><th>Assigned to</th><th>Dates</th><th>Status</th><th style="width:120px">Progress</th><th>Work</th><th>Updated</th></tr></thead><tbody>
+  ${T.map(t => `<tr onclick="openTask('${t.id}')"><td><b>${t.id}</b></td><td>${esc(t.task)}<div class="small muted">${esc(t.phase)}</div>${t.remarks ? `<div class="small" style="margin-top:3px">💬 ${esc(t.remarks)}</div>` : ''}</td>
+    <td><span class="row"><span class="dot" style="background:${ownerColor(t.owner)}"></span>${esc(t.owner)}</span></td><td class="small">${fd(t.start)} to ${fd(t.end)}</td><td>${stPill(t)}</td>
+    <td>${bar(t.progress, t.status === 'Completed' ? 'var(--ok)' : '')}<span class="small muted">${t.progress}%</span></td>
+    <td>${t.link ? (safeUrl(t.link) ? `<a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open</a>` : '') : ''}</td><td class="small muted">${t.updated ? ago(t.updated) : ''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function openTask(id) {
+  const t = S.data.tasks.find(x => x.id === id), st = S.data.settings;
+  const hist = S.data.activity.filter(a => a.taskId === id).slice(0, 15);
+  const owners = [...st.members, st.members.slice(0, 2).join(' + ')];
+  openModal(`<div class="row"><b style="font-size:16px">${t.id}</b><span style="flex:1;font-weight:600;font-size:15px">${esc(t.task)}</span>${stPill(t)}<button onclick="closeModal()">✕</button></div>
+    <div class="meta small muted" style="margin:6px 0 14px">${esc(t.phase)} · ${esc(t.owner)} · ${fd(t.start)} to ${fd(t.end)} · Deliverable: ${esc(t.deliverable)}</div>
+    ${canEdit(t) ? `<div class="form" id="det-${id}" style="margin-bottom:10px"><div><label>Assigned to</label><select id="ow-${id}">${[...new Set([t.owner, ...owners])].map(o => `<option ${o === t.owner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
+      <div><label>Start</label><input type="date" id="sd-${id}" value="${t.start}"></div><div><label>End</label><input type="date" id="ed-${id}" value="${t.end}"></div></div>` : ''}
+    ${canEdit(t) ? editForm(t) : `<p>${t.remarks ? '💬 ' + esc(t.remarks) : '<span class="muted">No remarks yet.</span>'} ${t.link ? (safeUrl(t.link) ? `<br><a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">Open submitted work ↗</a>` : '') : ''}</p>
+      <div class="small muted">Progress ${t.progress}%${t.updated ? ' · updated ' + ago(t.updated) + ' by ' + esc(t.updatedBy) : ''}</div>`}
+    <h4 style="margin:18px 0 6px">Comments &amp; history</h4>
+    <div class="row"><input id="cm" placeholder="${isSup() ? 'Leave feedback for the team...' : 'Add a comment...'}"><button class="primary" onclick="comment('${id}')">Post</button></div>
+    <ul class="feed">${hist.map(feedItem).join('') || '<p class="muted small">No activity yet.</p>'}</ul>`);
+}
+async function comment(id) { const v = document.getElementById('cm').value.trim(); if (!v) return;
+  try { useData(await api('addComment', S.user, S.pin, id, v)); } catch (e) { return toast('⚠️ ' + esc(e.message || e)); }
+  toast('Comment posted'); id ? openTask(id) : render(); await refresh(); }
+
+function newTask() {
+  const st = S.data.settings, phases = [...new Map(S.data.tasks.map(t => [t.phaseNo, t.phase])).entries()].sort((a, b) => a[0] - b[0]);
+  openModal(`<div class="row"><b style="font-size:16px;flex:1">Assign a new task</b><button onclick="closeModal()">✕</button></div>
+  <div class="grid" style="margin-top:12px"><div><label class="small muted">Task</label><input id="nt-task"></div>
+  <div class="form" style="grid-template-columns:1fr 1fr"><div><label>Phase</label><select id="nt-phase">${phases.map(([n, p]) => `<option value="${n}">${n}. ${esc(p)}</option>`).join('')}</select></div>
+    <div><label>Assign to</label><select id="nt-owner">${[...st.members, st.members.slice(0, 2).join(' + ')].map(m => `<option>${esc(m)}</option>`).join('')}</select></div>
+    <div><label>Start</label><input type="date" id="nt-start" value="${now().slice(0, 10)}"></div><div><label>End</label><input type="date" id="nt-end" value="${now().slice(0, 10)}"></div></div>
+  <div><label class="small muted">Deliverable</label><input id="nt-del"></div>
+  <div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="createTask()">Assign task</button></div></div>`);
+}
+async function createTask() {
+  const g = k => document.getElementById('nt-' + k).value.trim(), sel = document.getElementById('nt-phase');
+  if (!g('task')) return toast('Enter a task name');
+  if (g('end') < g('start')) return toast('End date is before start date');
+  try { useData(await api('addTask', S.user, S.pin, {task: g('task'), phaseNo: sel.value, phase: sel.selectedOptions[0].text.replace(/^\d+\.\s*/, ''), owner: g('owner'), start: g('start'), end: g('end'), deliverable: g('del')}));
+    toast('Task assigned to ' + esc(g('owner'))); closeModal(); render(); await refresh(); } catch (e) { toast('⚠️ ' + esc(e.message || e)); }
+}
+
+function vGantt() {
+  const T = [...S.data.tasks].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const days = Math.round((P_END - P_START) / 864e5) + 1, pos = d => (D(d) - P_START) / 864e5 / days * 100;
+  const todayPos = (today() - P_START) / 864e5 / days * 100, weeks = [];
+  for (let i = 0; i < 10; i++) { const d = new Date(P_START); d.setDate(d.getDate() + i * 7); weeks.push('W' + (i + 1) + ' ' + d.toLocaleDateString('en-GB', {day: '2-digit', month: 'short'})); }
+  return `<div class="card gantt"><div class="row small" style="margin-bottom:10px;gap:16px">${Object.entries(COLORS).map(([m, c]) => `<span class="row" style="gap:5px"><span class="dot" style="background:${c}"></span>${m}</span>`).join('')}
+    <span class="row" style="gap:5px"><span class="dot" style="background:var(--J)"></span>Joint</span><span class="muted">Faded = completed · red line = today</span></div>
+  <div class="g" style="grid-template-columns:320px 1fr"><div></div><div class="wk">${weeks.map(w => `<div style="flex:1">${w}</div>`).join('')}</div>
+  ${T.map(t => `<div class="lab" title="${esc(t.task)}"><b>${t.id}</b> ${esc(t.task)}</div><div class="trk" style="background-size:${100 / 10}% 100%" onclick="openTask('${t.id}')">
+    ${todayPos >= 0 && todayPos <= 100 ? `<div class="today" style="left:${todayPos}%"></div>` : ''}
+    <div class="b ${t.status === 'Completed' ? 'done' : ''}" title="${t.id} · ${esc(t.owner)} · ${t.progress}%" style="left:${pos(t.start)}%;width:${Math.max(.8, (pos(t.end) - pos(t.start)) + 100 / days)}%;background:${ownerColor(t.owner)}${overdue(t) ? ';outline:2px solid var(--bad)' : ''}"></div></div>`).join('')}
+  </div></div>`;
+}
+
+const ICON = {Completed: ['✓', 'var(--ok)'], Uploaded: ['⬆', 'var(--accent)'], Comment: ['💬', '#8a6d00'], Assigned: ['📌', 'var(--J)'], Updated: ['✎', '#667085'], Setup: ['⚙', '#667085']};
+function feedItem(a) {
+  const [ic, c] = ICON[a.action] || ['•', '#667085'], seen = localStorage.getItem(seenKey()) || '';
+  return `<li class="${a.ts > seen && a.who !== S.user && a.who !== 'System' && S.tab === 'feed' ? 'new' : ''}"><span class="ic" style="background:${c}">${ic}</span><div style="flex:1">
+    <div><b>${esc(a.who)}</b> ${({Completed: 'completed', Uploaded: 'uploaded work for', Comment: 'commented on', Assigned: 'assigned', Updated: 'updated', Setup: ''})[a.action] ?? esc(a.action)} ${a.taskId ? `<a href="javascript:openTask('${esc(a.taskId)}')">${esc(a.taskId)}</a>` : ''}</div>
+    <div class="small">${esc(a.details)}</div>${a.link ? (safeUrl(a.link) ? `<a class="small" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">Open work ↗</a>` : '') : ''}<div class="small muted">${ago(a.ts)}</div></div></li>`;
+}
+function vFeed() {
+  const A = S.data.activity;
+  return `<div class="grid two"><div class="card"><h3>Team activity feed</h3>
+    <p class="small muted" style="margin-top:-6px">Every update, completed task, uploaded file and comment, visible to the whole team and the superior.</p>
+    <ul class="feed">${A.map(feedItem).join('') || '<p class="muted">No activity yet.</p>'}</ul></div>
+  <div class="grid" style="align-content:start"><div class="card"><h3>Post a message to the team</h3>
+    <textarea id="cm" rows="3" placeholder="${isSup() ? 'Feedback or instructions for the team...' : 'Share an update, blocker or question...'}"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="primary" onclick="comment('')">Post</button></div></div>
+    <div class="card"><h3>Completed recently</h3>${A.filter(a => a.action === 'Completed').slice(0, 8).map(a => `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line)">✅ <b>${esc(a.taskId)}</b> by ${esc(a.who)} · <span class="muted">${ago(a.ts)}</span></div>`).join('') || '<p class="muted small">None yet.</p>'}</div></div></div>`;
+}
+
+function openModal(h) { document.getElementById('modalBox').innerHTML = h; document.getElementById('modal').style.display = 'grid'; }
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+if (!API) document.getElementById('demoBar').classList.remove('hide');
+renderLogin(); refresh();
+setInterval(() => { if (!document.hidden && document.getElementById('modal').style.display !== 'grid') refresh(); }, 60000);
+</script>
+</body>
+</html>
